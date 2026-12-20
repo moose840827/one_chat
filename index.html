@@ -123,9 +123,6 @@ box-shadow:var(--shadow);padding:34px 34px;min-height:300px}
 .card::before{content:"";position:absolute;inset:10px;border:1.5px dashed var(--line);border-radius:20px;pointer-events:none}
 .card.flip{animation:flipIn .35s ease both}
 @keyframes flipIn{0%{transform:rotateY(62deg);opacity:.3}60%{transform:rotateY(-4deg);opacity:1}100%{transform:rotateY(0);opacity:1}}
-.card-mark{color:var(--brass);display:flex;align-items:center;gap:12px;font-size:12.5px;
-font-weight:500;letter-spacing:.32em;text-indent:.32em}
-.card-mark::before,.card-mark::after{content:"";width:34px;border-top:1px solid var(--brass)}
 .home-q{margin:0;font-family:"Noto Sans TC","PingFang TC",sans-serif;font-weight:900;
 font-size:clamp(30px,6.4vw,44px);letter-spacing:.03em;line-height:1.45}
 .tea-illo{width:min(230px,58vw);height:auto;display:block}
@@ -755,6 +752,90 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 .sub-row .sub-label{font-size:.8125rem;letter-spacing:0}
 .opt.sub{font-size:.90625rem;padding-left:2px;padding-right:2px;min-height:48px}
 }
+
+/* exhausted note + copy corner: cardSub takes the card's full inner
+   width (capped at 28em) so re-layouts measure the card, never its own
+   shrink-to-fit width — measuring itself ratcheted the balanced lines
+   narrower on every re-layout until the note was a vertical column.
+   The question card reserves a top strip taller than the copy button
+   (48px target at top:14/18, copied pill included), so a full-width
+   first line never runs under the copy icon; the reserved question
+   zone shrinks a step to rebalance the card. */
+.card-sub{width:100%;text-align:center}
+#card{padding-top:72px}
+.question{min-height:7.75rem}
+@media(min-width:761px){.question{min-height:9.5rem}}
+@media(max-width:640px){#card{padding-top:66px}}
+@media(max-height:760px) and (max-width:760px){.question{min-height:7rem}}
+
+/* question meta line, restored above the question: depth name + dots
+   (the one depth encoding) ｜ theme(s), small and quiet, centred.
+   It sits in flow below the reserved copy-button strip, so it can
+   never run under the copy icon, however long the theme pair is.
+   The reserved question zone gives back a step so the meta reads as
+   part of the question block instead of floating far above it. */
+.card-meta{margin:0;display:flex;align-items:center;justify-content:center;gap:7px;
+max-width:100%;white-space:nowrap;font-size:.875rem;font-weight:700;
+letter-spacing:.05em;color:var(--soft);line-height:1.5}
+.card-meta .depth-dots{margin-top:0;height:auto;color:var(--depth-dot)}
+.card-meta-sep{color:var(--line-strong);font-weight:400}
+.question{min-height:6.9rem}
+@media(min-width:761px){.question{min-height:8.6rem}}
+@media(max-height:760px) and (max-width:760px){.question{min-height:6.2rem}}
+@media(max-width:360px){.card-meta{font-size:.8125rem;gap:6px;letter-spacing:.02em}}
+
+/* question card top row: the meta line and the copy button now share
+   one row — meta centred, copy at the right, both 48px tall and
+   vertically centred on each other — instead of stacking a reserved
+   copy strip above the meta, which pushed the whole question block
+   down the card. Card top padding drops to the copy button's own
+   offset (18px desktop / 14px phone) and the card's min-height floor
+   drops by the same net saving, so the internal spacing (question
+   zone, gap to the buttons anchored at the bottom) is unchanged and
+   the whole card simply sits higher and shorter. On phones the meta
+   type scales down a step so the longest line (depth + a theme pair,
+   345-question worst case) still clears the copy icon; at <=360px it
+   also nudges a few px left, away from the corner. The copied pill
+   expands leftwards along this row, so the meta fades out while it
+   shows instead of running underneath it. In focus mode the tall
+   card splits its free space above the meta, keeping the question
+   block centred rather than pinned under the copy corner. */
+#card{padding-top:18px;min-height:clamp(312px,42dvh,392px)}
+.card-meta{min-height:48px;transition:opacity .2s ease}
+.copy-btn.copied+.card-meta{opacity:0}
+@media(min-width:761px){
+#card{min-height:clamp(357px,45dvh,457px)}
+body.focus #card{min-height:max(68dvh,440px)}
+body.focus .card-meta{margin-top:auto}
+}
+@media(max-width:640px){
+#card{padding-top:14px}
+.card-meta{font-size:clamp(.75rem,3.45vw,.8125rem);gap:5px;letter-spacing:.02em}
+}
+@media(max-height:760px) and (max-width:760px){#card{min-height:298px}}
+@media(min-width:761px) and (max-height:760px){#card{min-height:333px}}
+@media(max-width:360px){#card{min-height:clamp(324px,42dvh,392px)}}
+@media(max-width:360px) and (min-width:341px){.card-meta{transform:translateX(-6px)}}
+@media(max-width:340px){.card-meta{transform:translateX(-18px)}}
+
+/* played count + reset, moved to the top of the filter sheet (below
+   the title, before 跟誰聊) so it no longer takes a long scroll past
+   the whole question list to reach. It stays a quiet secondary strip:
+   count on the left, outline pill on the right, and the existing
+   confirm modal still guards the actual reset. The button disables
+   itself at zero played, when there is nothing to reset. */
+.played-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+background:var(--tint2);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px 10px 16px}
+.played-bar p{margin:0;color:var(--soft);font-size:.9375rem;font-weight:500;line-height:1.55}
+.played-bar p b{color:var(--pine-deep);font-weight:900}
+.played-bar+.sec{margin-top:22px}
+.reset-link{margin-top:0;border:1.5px solid var(--line-strong);background:var(--card);border-radius:999px;
+padding:10px 16px;min-height:48px;font-size:.9375rem;font-weight:700;color:var(--ink);
+display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+.reset-link:hover:not(:disabled){border-color:var(--brass);color:var(--pine-deep)}
+.reset-link:disabled{opacity:.45;cursor:default}
+.reset-link:disabled:active{transform:none}
+.reset-link svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -791,7 +872,6 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 </div>
 <div class="card-wrap">
 <section class="card">
-<div class="card-mark">對話卡</div>
 <svg class="tea-illo" viewBox="0 0 240 118" role="img" aria-label="兩杯熱茶和小橘子">
 <path class="steam" d="M62 34c-5-7 5-10 0-18M84 34c-5-7 5-10 0-18M156 34c-5-7 5-10 0-18M178 34c-5-7 5-10 0-18"/>
 <ellipse class="saucer" cx="74" cy="102" rx="46" ry="8"/><ellipse class="saucer" cx="168" cy="102" rx="46" ry="8"/>
@@ -846,6 +926,7 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 <div class="card-wrap">
 <section class="card" id="card" aria-live="polite">
 <button class="copy-btn" id="shareBtn" type="button" disabled aria-label="複製這一題" title="複製這一題"><svg class="copy-icon lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><svg class="copy-check lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M20 6 9 17l-5-5" /></svg><span class="copy-label">已複製</span></button>
+<p class="card-meta" id="cardMeta" role="note" hidden></p>
 <p class="question" id="question"></p>
 <p class="card-sub" id="cardSub" hidden></p>
 <button class="btn-outline" id="cardFilterBtn" type="button" hidden><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <line x1="21" x2="14" y1="4" y2="4" /> <line x1="10" x2="3" y1="4" y2="4" /> <line x1="21" x2="12" y1="12" y2="12" /> <line x1="8" x2="3" y1="12" y2="12" /> <line x1="21" x2="16" y1="20" y2="20" /> <line x1="12" x2="3" y1="20" y2="20" /> <line x1="14" x2="14" y1="2" y2="6" /> <line x1="8" x2="8" y1="10" y2="14" /> <line x1="16" x2="16" y1="18" y2="22" /></svg>打開篩選題庫</button>
@@ -878,6 +959,7 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="m18 14 4 4-4 4" /> <path d="m18 2 4 4-4 4" /> <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /> <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /> <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg>
 <span id="drawBtnQText">換一題</span></button>
 </div>
+<p class="foot-note" id="questionFootNote">不想回答&#8288;，隨時可以<span class="nb">換一題</span></p>
 </section>
 
 <p class="site-note">題目為原創對話練習&#8288;；抽過紀錄只存在你的<span class="nb">瀏覽器&#8288;，</span>不收集<span class="nb">個人資料。</span></p>
@@ -893,6 +975,10 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
 </div>
 <div class="sheet-body" id="sheetBody">
+<div class="played-bar">
+<p id="playedLine"></p>
+<button class="reset-link" id="resetBtn" type="button"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></svg>重置已抽紀錄</button>
+</div>
 <div class="sec">
 <h3 class="sec-title">跟誰聊 <span class="hint">可複選</span></h3>
 <div class="opt-row" id="audRow"></div>
@@ -933,13 +1019,6 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 <h3 class="sec-title">瀏覽題目 <span class="hint">點一題直接出題&#8288;；不適合今天的可以<span class="nb">先排除</span></span></h3>
 <div class="preview-list" id="previewList"></div>
 </div>
-<div class="sec">
-<h3 class="sec-title"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></svg>設定</h3>
-<div class="settings-box">
-<p id="playedLine"></p>
-<button class="reset-link" id="resetBtn" type="button"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></svg>重置已抽紀錄</button>
-</div>
-</div>
 </div>
 <div class="sheet-foot">
 <button class="btn-cta" id="sheetDrawBtn" type="button">抽一題</button>
@@ -950,7 +1029,7 @@ color:var(--theme-sel-ink);box-shadow:inset 0 0 0 1.5px var(--theme-sel-line);fo
 <div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
 <div class="modal">
 <h2 id="modalTitle">重置已抽紀錄？</h2>
-<p><span class="nb">345 題</span>都會重新變成<span class="nb">「還沒抽過」</span>&#8288;，之後可能會抽到聊過的<span class="nb">題目。</span></p>
+<p id="modalText"><span class="nb">345 題</span>都會重新變成<span class="nb">「還沒抽過」</span>&#8288;，之後可能會抽到聊過的<span class="nb">題目。</span></p>
 <div class="row">
 <button class="btn-sub" id="resetCancel" type="button">先不要</button>
 <button class="btn-change" id="resetConfirm" type="button"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></svg>確定重置</button>
@@ -1153,13 +1232,23 @@ var inner=card.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight
 var fs=parseFloat(getComputedStyle(el.parentNode).fontSize)||32;
 var cap=fs*(document.body.classList.contains("focus")?15:17);
 return Math.min(inner,cap);}
+/* cardSub spans the card's inner width (CSS width:100%, max 28em);
+   measure that, not the element, so a re-layout while it is hidden or
+   mid-shrink can never feed its own narrow width back into the break */
+if(el.id==="cardSub"){
+var card2=$("card"),cs2=getComputedStyle(card2);
+var inner2=card2.clientWidth-parseFloat(cs2.paddingLeft)-parseFloat(cs2.paddingRight);
+var fs2=parseFloat(getComputedStyle(el).fontSize)||17;
+return Math.min(inner2,fs2*28);}
 return el.clientWidth;}
 function layoutTypeset(el){
 if(!el)return;
 var text=el.getAttribute("data-raw");
 if(text==null)return;
 var avail=lbAvailWidth(el);
-if(!avail||avail<48){el.innerHTML=typeset(text);return;}
+/* hidden (zero width): keep the lines already pinned instead of
+   replacing them with the unmeasured fallback */
+if(!avail||avail<48){if(!el.innerHTML)el.innerHTML=typeset(text);return;}
 /* No word-joiners inside pinned lines: they would defeat punctuation
    compression and make the rendered line wider than measured. */
 el.style.fontSize="";
@@ -1268,7 +1357,8 @@ $("countLine").innerHTML="符合條件 <span class=\"nb\"><b>"+total+"</b> 題</
 var btn=$("sheetDrawBtn");
 btn.disabled=n===0;
 btn.innerHTML='<svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="m18 14 4 4-4 4" /> <path d="m18 2 4 4-4 4" /> <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /> <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /> <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg><span>'+(n===0?"這個組合目前沒有可抽的題目":"從 "+n+" 題中抽一題")+"</span>";
-$("playedLine").innerHTML="已抽過 <span class=\"nb\">"+played.size+" / "+QUESTIONS.length+" 題</span>\u2060，紀錄只存在這台裝置的<span class=\"nb\">瀏覽器裡。</span>";
+$("playedLine").innerHTML="已抽過 <span class=\"nb\"><b>"+played.size+"</b> / "+QUESTIONS.length+" 題</span>";
+$("resetBtn").disabled=played.size===0;
 }
 
 /* --- sheet options --- */
@@ -1441,6 +1531,13 @@ $("focusBtn").hidden=false;
 var qEl=$("question");
 qEl.classList.toggle("long",q.q.length>20);qEl.classList.toggle("xlong",q.q.length>27);
 qEl.innerHTML="<span></span>";setTypeset(qEl.firstElementChild,q.q);
+/* meta line above the question: this question's own depth + theme(s),
+   read straight from its record so all 345 stay correctly labelled */
+var meta=$("cardMeta");
+meta.innerHTML='<span class="nb">'+esc(q.depth)+'</span>'+depthDotsHTML(q.depth)+
+'<span class="card-meta-sep" aria-hidden="true">｜</span><span>'+nbList(q.themes.join("、"))+'</span>';
+meta.setAttribute("aria-label","深度"+q.depth+"（"+DEPTH_LEVEL[q.depth]+"／3），主題"+q.themes.join("、"));
+meta.removeAttribute("aria-hidden");meta.hidden=false;
 $("cardSub").hidden=true;$("cardFilterBtn").hidden=true;
 $("followArea").hidden=false;$("followPanel").classList.remove("open");
 $("followBtn").setAttribute("aria-expanded","false");
@@ -1453,6 +1550,8 @@ $("partnerLabel").textContent=state.partner.label;
 setTypeset($("partnerText"),state.partner.text);
 }
 $("skipNote").hidden=q.depth!=="談心";
+/* 談心題卡內已有加強版提示，卡外安心提示先收起免得重複 */
+$("questionFootNote").hidden=q.depth==="談心";
 $("drawBtnQText").textContent="換一題";$("shareBtn").classList.remove("copied");clearTimeout(copyTimer);
 $("drawBtnQ").disabled=false;$("shareBtn").disabled=false;
 $("prevBtn").disabled=state.histIdx<=0;
@@ -1468,15 +1567,22 @@ $("homeView").hidden=true;$("questionView").hidden=false;$("focusBtn").hidden=fa
 var qEl=$("question");qEl.classList.remove("long");qEl.classList.remove("xlong");$("card").classList.remove("expanded");
 var total=QUESTIONS.filter(matchesBrowse).length;
 qEl.innerHTML="<span></span>";
+/* unhide before typesetting so the note is measured at full card width;
+   the meta row stays in layout as an empty 48px spacer beside the copy
+   button, so the exhausted heading never slides up under the icon */
+var metaEl=$("cardMeta");metaEl.innerHTML="";metaEl.removeAttribute("aria-label");
+metaEl.setAttribute("aria-hidden","true");metaEl.hidden=false;
+$("cardSub").hidden=false;$("cardFilterBtn").hidden=false;
 if(total===0){setTypeset(qEl.firstElementChild,"這個組合目前沒有題目");
 setTypeset($("cardSub"),"放寬跟誰聊、聊多深或想聊什麼，再抽一次看看。");}
 else{setTypeset(qEl.firstElementChild,"這個組合的題目都聊過了");
 setTypeset($("cardSub"),"可以到篩選題庫關閉「排除已抽過」，或換一個組合繼續聊。");}
-$("cardSub").hidden=false;$("cardFilterBtn").hidden=false;
 $("followArea").hidden=true;$("followPanel").classList.remove("open");
 $("partnerArea").hidden=true;$("partnerPanel").classList.remove("open");$("skipNote").hidden=true;
+$("questionFootNote").hidden=false;
 $("drawBtnQText").textContent="再抽一次";$("drawBtnQ").disabled=false;
-$("shareBtn").disabled=true;$("prevBtn").disabled=state.histIdx<0;
+$("shareBtn").disabled=true;$("shareBtn").classList.remove("copied");clearTimeout(copyTimer);
+$("prevBtn").disabled=state.histIdx<0;
 }
 function draw(){
 var p=pool();
@@ -1572,7 +1678,9 @@ state.keyword=this.value.trim();
 $("searchClear").hidden=!this.value;refreshSheet();});
 $("searchClear").onclick=function(){
 $("searchInput").value="";state.keyword="";this.hidden=true;refreshSheet();};
-$("resetBtn").onclick=function(){$("modalBack").classList.add("open");};
+$("resetBtn").onclick=function(){
+$("modalText").innerHTML="已抽過的 <span class=\"nb\">"+played.size+" 題</span>都會重新變成<span class=\"nb\">「還沒抽過」</span>\u2060，之後可能會抽到聊過的<span class=\"nb\">題目。</span>";
+$("modalBack").classList.add("open");};
 $("resetCancel").onclick=function(){$("modalBack").classList.remove("open");};
 $("resetConfirm").onclick=function(){
 played.clear();savePlayed();state.sessionExcluded.clear();
