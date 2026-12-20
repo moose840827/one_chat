@@ -486,42 +486,61 @@ padding:4px 11px;font-size:.8125rem;font-weight:900;letter-spacing:.12em;text-in
 .foot-note{margin-top:9px}
 .site-note{margin-top:11px}
 }
-/* question card: fixed height, reserved question zone, smooth panel expansion */
+/* question card: min-height floor (constant while closed, grows when a
+   panel opens so the dashed frame always wraps all content), reserved
+   question zone, smooth panel expansion. No fixed height / inner scroll:
+   that let expanded text spill past the dashed frame. */
 .q-toprow{margin-top:16px}
 #questionView .card-wrap{flex:none;margin-top:14px}
-#card{height:clamp(400px,56dvh,530px);min-height:0;overflow-y:auto;
-overscroll-behavior:contain;justify-content:safe center;scrollbar-width:thin}
+#card{--card-gap:15px;gap:var(--card-gap);
+min-height:clamp(450px,56dvh,530px);justify-content:center}
 .controls{margin-top:16px}
 .question{display:flex;align-items:center;justify-content:center;text-align:center;
 min-height:10.5rem;transition:min-height .35s ease}
 .question.long{font-size:1.75rem}
 .question.xlong{font-size:1.5625rem}
 #card.expanded .question{min-height:6rem}
+/* closed panels give back half the card gap on each side, so the buttons
+   around them keep one normal gap instead of a double gap + empty panel */
 .panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;
 padding-top:0;padding-bottom:0;border-top-color:transparent;
+margin-top:calc(var(--card-gap)/-2);margin-bottom:calc(var(--card-gap)/-2);
 transition:grid-template-rows .35s ease,opacity .3s ease,padding .35s ease,
-border-color .35s ease,visibility 0s linear .35s;animation:none}
+margin .35s ease,border-color .35s ease,visibility 0s linear .35s;animation:none}
 .panel.open{grid-template-rows:1fr;opacity:1;visibility:visible;
 padding-top:18px;padding-bottom:2px;border-top-color:var(--line);
-transition:grid-template-rows .35s ease,opacity .3s ease,padding .35s ease,border-color .35s ease}
+margin-top:0;margin-bottom:0;
+transition:grid-template-rows .35s ease,opacity .3s ease,padding .35s ease,
+margin .35s ease,border-color .35s ease}
 .panel-inner{min-height:0;overflow:hidden}
 @media(min-width:761px){
-#card{height:clamp(500px,60dvh,600px)}
+#card{min-height:clamp(500px,60dvh,600px)}
 .question{min-height:13.5rem}
 .question.long{font-size:2.625rem}
 .question.xlong{font-size:2.25rem}
 #card.expanded .question{min-height:9rem}
-body.focus #card{height:68dvh;min-height:0}
+body.focus #card{min-height:max(68dvh,440px)}
 body.focus .question.xlong{font-size:clamp(30px,4.4vw,44px)}
 }
 @media(max-width:640px){
 #questionView .card-wrap{margin-top:12px}
 .controls{margin-top:13px}
+#card{--card-gap:12px}
+/* keep the meta line on one line so closed card height stays constant */
+.meta-line{gap:6px;letter-spacing:.02em}
 }
-@media(max-height:760px){
-#card{height:clamp(360px,54dvh,470px)}
+@media(max-height:760px) and (max-width:760px){
+#card{--card-gap:10px;min-height:400px}
 .question{min-height:8.5rem}
 #card.expanded .question{min-height:5.5rem}
+}
+@media(min-width:761px) and (max-height:760px){
+#card{--card-gap:10px;min-height:450px}
+}
+/* narrow phones: meta/skip lines wrap and long questions take 4 lines,
+   so the closed floor is higher to stay constant across questions */
+@media(max-width:360px){
+#card{min-height:clamp(440px,56dvh,530px)}
 }
 /* brand mark: twin chat bubbles (teal behind, terracotta in front) */
 .logo{width:48px;height:48px;border-radius:15px}
@@ -1168,7 +1187,7 @@ function closeSheet(){$("sheetBack").classList.remove("open");document.body.styl
 function showQuestion(q,record){
 state.current=q;state.exhausted=false;
 state.followOpen=false;state.partnerOpen=false;state.partner=partnerFor(q);
-$("card").classList.remove("expanded");$("card").scrollTop=0;
+$("card").classList.remove("expanded");
 if(record){
 state.history=state.history.slice(0,state.histIdx+1);
 if(state.history[state.history.length-1]!==q.id) state.history.push(q.id);
