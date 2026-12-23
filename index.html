@@ -905,12 +905,28 @@ transition:grid-template-rows .3s ease,opacity .25s ease}
 .principles-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);
 font-size:.96875rem;font-weight:500;line-height:1.7;color:var(--ink);text-wrap:pretty}
 .principles-ref{margin:10px 0 0;font-size:.8125rem;font-weight:500;line-height:1.65;color:var(--soft);text-wrap:pretty}
+
+/* brand = back home: the whole logo + 站名 block is one tap target
+   (>=48px tall, the logo itself is 48px), frameless at rest so the
+   header looks exactly as before; press feedback matches the other
+   buttons (scale .97), hover only softens opacity, no padding or
+   border is added so nothing shifts. In focus mode the brand stays
+   hidden with the rest of the header — exit focus first, then tap. */
+.brand{min-height:48px;cursor:pointer;text-decoration:none;color:inherit;
+border-radius:16px;-webkit-tap-highlight-color:transparent;
+transition:transform .12s ease,opacity .15s ease}
+.brand:hover{opacity:.88}
+.brand:active{transform:scale(.97)}
+.brand:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+.brand:active{transform:none}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
-<div class="brand">
+<a class="brand" id="brandBtn" href="./" aria-label="回到首頁">
 <span class="logo" aria-hidden="true">
 <svg viewBox="0 0 64 64" aria-hidden="true"><path class="b-back" d="M17 8h24a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9H26L15.5 42.5a2 2 0 0 1-3.3-1.5V35H17a9 9 0 0 1-9-9v-9a9 9 0 0 1 9-9z"/><path class="b-front" d="M31 27h17a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9h-4L33.5 61.5a2 2 0 0 1-3.3-1.5v-6H31a9 9 0 0 1-9-9v-9a9 9 0 0 1 9-9z"/><circle class="b-dot" cx="31.5" cy="40.5" r="2.7"/><circle class="b-dot" cx="39.5" cy="40.5" r="2.7"/><circle class="b-dot" cx="47.5" cy="40.5" r="2.7"/></svg>
 </span>
@@ -918,7 +934,7 @@ font-size:.96875rem;font-weight:500;line-height:1.7;color:var(--ink);text-wrap:p
 <h1>聊一題</h1>
 <p class="slogan">有些話，從一個問題開始。</p>
 </div>
-</div>
+</a>
 <div class="top-actions">
 <button class="util-btn" id="browseBtn" type="button" aria-label="瀏覽題庫">
 <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"> <path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
@@ -1681,6 +1697,29 @@ else{$("sheetBody").scrollTop=0;}
 }
 function closeSheet(){$("sheetBack").classList.remove("open");document.body.style.overflow="";
 var sh=$("sheet");sh.classList.remove("dragging");sh.classList.remove("snap");sh.style.transform="";}
+/* brand (logo + 站名) = back home: show the cover card again, hide the
+   question card + 換一題 bar, close sheet/modal/focus if open, and strip
+   ?q= without reloading (no extra pageview). Filter choices, played
+   records and history are kept as-is; state.current stays as the last
+   question seen so the next draw does not immediately repeat it.
+   Already home with nothing open = no-op. */
+function goHome(){
+if(!$("homeView").hidden&&!$("sheetBack").classList.contains("open")&&
+!$("modalBack").classList.contains("open")&&!document.body.classList.contains("focus"))return;
+closeSheet();
+$("modalBack").classList.remove("open");
+document.body.classList.remove("focus");
+$("focusBtn").setAttribute("aria-pressed","false");
+$("focusBtnText").textContent="專注模式";
+$("focusBtn").hidden=true;
+gcClearDisplay();
+state.exhausted=false;state.followOpen=false;state.partnerOpen=false;
+$("questionView").hidden=true;$("homeView").hidden=false;
+try{history.replaceState(null,"",location.pathname);}catch(e){}
+renderSummary();
+window.scrollTo(0,0);
+requestAnimationFrame(layoutAllTypeset);
+}
 
 /* --- question flow --- */
 function showQuestion(q,record,anim){
@@ -1795,6 +1834,7 @@ function(){toast("複製失敗，請長按題目手動複製");});
 function syncExpanded(){
 $("card").classList.toggle("expanded",state.followOpen||state.partnerOpen);}
 /* --- events --- */
+$("brandBtn").onclick=function(e){e.preventDefault();goHome();};
 $("drawBtnHome").onclick=draw;
 $("drawBtnQ").onclick=draw;
 $("prevBtn").onclick=goPrev;
@@ -1882,7 +1922,8 @@ return;}
 var tag=(e.target&&e.target.tagName)||"";
 if(tag==="INPUT"||tag==="TEXTAREA")return;
 if(e.key===" "||e.key==="Enter"){
-if(tag==="BUTTON")return;
+/* A = the brand link: Enter must activate 回到首頁, not draw a question */
+if(tag==="BUTTON"||tag==="A")return;
 e.preventDefault();draw();}
 if(e.key==="ArrowLeft")goPrev();
 });
