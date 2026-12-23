@@ -154,6 +154,7 @@ display:inline-flex;align-items:center;gap:10px;transition:border-color .15s}
 .btn-outline svg{width:20px;height:20px}
 .foot-note{margin:18px 0 0;text-align:center;color:var(--soft);font-size:14.5px;font-weight:500;letter-spacing:.06em}
 .site-note{margin:26px auto 0;text-align:center;color:var(--soft);font-size:12.5px;line-height:1.7;letter-spacing:.04em}
+.stats-line{margin:12px auto 0;text-align:center;color:var(--soft);font-size:12.5px;line-height:1.7;letter-spacing:.04em}
 /* question */
 .q-toprow{display:flex;justify-content:center;gap:9px;margin:20px 0 0;flex-wrap:wrap}
 .question{margin:0;font-family:"Noto Sans TC","PingFang TC",sans-serif;font-weight:900;
@@ -344,7 +345,7 @@ h1{font-family:var(--font-round);font-weight:700;letter-spacing:.14em;white-spac
 .btn-cta{text-indent:0}
 .btn-outline,.btn-sub,.util-btn,.opt,.follow-btn,.partner-btn,.p-badge,.p-exclude,.panel-label,.reset-link,.sub-row .sub-label,.sec-title{white-space:nowrap}
 .sec-title .hint{white-space:normal;text-wrap:pretty}
-.panel-text,.card-sub,.summary,.count-line,.depth-note,.toggle-row .t-desc,.modal p,.site-note,.foot-note,.skip-note,.preview-item .p-q,.preview-item .p-meta,.toast{text-wrap:pretty}
+.panel-text,.card-sub,.summary,.count-line,.depth-note,.toggle-row .t-desc,.modal p,.site-note,.stats-line,.foot-note,.skip-note,.preview-item .p-q,.preview-item .p-meta,.toast{text-wrap:pretty}
 /* type scale: rem-based, all-age readable, >=48px touch targets */
 body{font-size:1rem}
 .slogan{font-size:.875rem}
@@ -353,6 +354,7 @@ body{font-size:1rem}
 .summary{font-size:1rem}
 .foot-note{font-size:.9375rem}
 .site-note{font-size:.875rem}
+.stats-line{font-size:.875rem}
 .question{font-size:2rem}
 .question.long{font-size:1.6875rem}
 .card-sub{font-size:1.0625rem}
@@ -982,6 +984,7 @@ font-size:.96875rem;font-weight:500;line-height:1.7;color:var(--ink);text-wrap:p
 篩選題庫</button>
 </div>
 <p class="foot-note">不想回答&#8288;，隨時可以<span class="nb">換一題</span></p>
+<p class="stats-line" id="statsLine" hidden></p>
 </section>
 
 <!-- question -->
@@ -1029,7 +1032,7 @@ font-size:.96875rem;font-weight:500;line-height:1.7;color:var(--ink);text-wrap:p
 <p class="foot-note" id="questionFootNote">不想回答&#8288;，隨時可以<span class="nb">換一題</span></p>
 </section>
 
-<p class="site-note">題目為原創對話練習&#8288;；抽過紀錄只存在你的<span class="nb">瀏覽器&#8288;，</span>不收集<span class="nb">個人資料。</span></p>
+<p class="site-note" id="siteNote">題目為原創對話練習&#8288;；抽過紀錄只存在你的<span class="nb">瀏覽器&#8288;，</span>不收集<span class="nb">個人資料。</span></p>
 </div>
 
 <!-- filter / browse sheet -->
@@ -1187,6 +1190,78 @@ return new Set(a.filter(function(id){return BY_ID[id];}));}catch(e){return new S
 function savePlayed(){try{localStorage.setItem(STORE_KEY,JSON.stringify(Array.from(played)));}catch(e){}}
 function $(id){return document.getElementById(id);}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* --- GoatCounter 匿名統計（免費版）---
+   填入站台代碼後才啟用：自動 pageview 約略計使用人數，另以事件記
+   抽題總數、逐題抽到次數、5 秒內快速跳過、停留滿 20 秒（接近真的有聊），
+   以及抽題當下的對象／深度組合，作為日後更新題庫的參考。
+   只記匿名次數，不記錄回答內容、不收集個人資料。
+   代碼留空時完全不載入外部 script、不送任何資料，功能照常；
+   隱私文案也會隨啟用狀態自動切換，兩種狀態都誠實。 */
+var GOATCOUNTER_CODE="one-chat";
+var gcQueue=[];
+function gcEvent(path){
+if(!GOATCOUNTER_CODE)return;
+try{
+if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:path,event:true});
+else if(gcQueue.length<200)gcQueue.push(path);
+}catch(e){}
+}
+/* dwell tracking for the currently displayed question */
+var gcShownId=null,gcShownAt=0,gcChatTimer=null,gcSkipCounted=false;
+function gcTrackDisplay(q){
+gcShownId=q.id;gcShownAt=Date.now();gcSkipCounted=false;
+clearTimeout(gcChatTimer);
+gcChatTimer=setTimeout(function(){
+if(gcShownId===q.id)gcEvent("chatted-"+q.id);
+},20000);
+}
+function gcClearDisplay(){
+gcShownId=null;clearTimeout(gcChatTimer);gcChatTimer=null;
+}
+/* pressing 換一題 within 5s of a question appearing = quick skip, once per display */
+function gcNoteDrawPress(){
+if(gcShownId&&!gcSkipCounted&&Date.now()-gcShownAt<5000){
+gcSkipCounted=true;
+gcEvent("quick-skip-"+gcShownId);
+}
+}
+function gcCounter(path,unique){
+return fetch("https://"+GOATCOUNTER_CODE+".goatcounter.com/counter/"+path+".json")
+.then(function(r){if(!r.ok)throw new Error("counter");return r.json();})
+.then(function(j){
+var raw=(unique&&j.count_unique!=null)?j.count_unique:j.count;
+var n=parseInt(String(raw).replace(/[^0-9]/g,""),10);
+if(!isFinite(n))throw new Error("counter");
+return n;
+});
+}
+(function initGoatCounter(){
+if(!GOATCOUNTER_CODE)return;
+try{
+$("siteNote").innerHTML="題目為原創對話練習\u2060；抽過紀錄只存在你的<span class=\"nb\">瀏覽器\u2060，</span><span class=\"nb\">另做匿名統計</span><span class=\"nb\">（人數、抽題次數）\u2060，</span><span class=\"nb\">不記錄回答內容。</span>";
+var s=document.createElement("script");
+s.async=true;
+s.src="https://gc.zgo.at/count.js";
+s.setAttribute("data-goatcounter","https://"+GOATCOUNTER_CODE+".goatcounter.com/count");
+s.onload=function(){
+var q=gcQueue;gcQueue=[];
+q.forEach(function(p){gcEvent(p);});
+};
+document.head.appendChild(s);
+}catch(e){}
+/* 趣味統計行：讀不到或數字為 0 時整行隱藏，不顯示假數字 */
+if(window.fetch){
+Promise.all([gcCounter("TOTAL",true),gcCounter("draw-total",false)])
+.then(function(nums){
+if(nums[0]>0&&nums[1]>0){
+var el=$("statsLine");
+el.innerHTML="已經有 <span class=\"nb\">"+nums[0].toLocaleString("zh-TW")+" 人</span>來聊過\u2060，抽了 <span class=\"nb\">"+nums[1].toLocaleString("zh-TW")+" 題</span>";
+el.hidden=false;
+}
+}).catch(function(){});
+}
+})();
 /* Strict CJK line breaking, measured against the real rendered width.
    Hard rules: punctuation (，。？！、；：「」『』（）…—・) never starts a
    line, opening quotes/brackets never end one, particles
@@ -1615,6 +1690,11 @@ if(state.history[state.history.length-1]!==q.id) state.history.push(q.id);
 state.histIdx=state.history.length-1;
 played.add(q.id);savePlayed();
 try{history.replaceState(null,"","?q="+encodeURIComponent(q.id));}catch(e){}
+/* new draw (首抽／換一題／範例題／瀏覽點選) counts; 上一題 (record=false) does not */
+gcEvent("draw-total");
+gcEvent("draw-"+q.id);
+state.audiences.forEach(function(a){gcEvent("filter-"+a);});
+state.depths.forEach(function(d){gcEvent("depth-"+d);});
 }
 $("homeView").hidden=true;$("questionView").hidden=false;
 $("focusBtn").hidden=false;
@@ -1649,9 +1729,11 @@ var card=$("card");card.classList.remove("flip");card.classList.remove("slide-ba
 void card.offsetWidth;
 if(anim==="flip")card.classList.add("flip");
 else if(anim==="back")card.classList.add("slide-back");
+gcTrackDisplay(q);
 renderSummary();
 }
 function showExhausted(){
+gcClearDisplay();
 state.current=null;state.exhausted=true;
 $("homeView").hidden=true;$("questionView").hidden=false;$("focusBtn").hidden=false;
 var qEl=$("question");qEl.classList.remove("long");qEl.classList.remove("xlong");$("card").classList.remove("expanded");
@@ -1675,6 +1757,7 @@ $("shareBtn").disabled=true;$("shareBtn").classList.remove("copied");clearTimeou
 $("prevBtn").disabled=state.histIdx<0;
 }
 function draw(){
+gcNoteDrawPress();
 var p=pool();
 if(state.current&&p.length>1) p=p.filter(function(q){return q.id!==state.current.id;});
 if(!p.length){showExhausted();return;}
