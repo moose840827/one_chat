@@ -1203,7 +1203,10 @@ var gcQueue=[];
 function gcEvent(path){
 if(!GOATCOUNTER_CODE)return;
 try{
-if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:path,event:true});
+/* no_session:true — GoatCounter 預設同 session 同 path 只計一次，
+   事件要的是總次數（每次抽題/跳過/停留都算），故不去重；
+   pageview 不經此函式，維持預設 session 當人數約略值。 */
+if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:path,event:true,no_session:true});
 else if(gcQueue.length<200)gcQueue.push(path);
 }catch(e){}
 }
