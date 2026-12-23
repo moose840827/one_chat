@@ -1246,7 +1246,7 @@ gcEvent("quick-skip-"+gcShownId);
 }
 }
 function gcCounter(path,unique){
-return fetch("https://"+GOATCOUNTER_CODE+".goatcounter.com/counter/"+path+".json")
+return fetch("https://"+GOATCOUNTER_CODE+".goatcounter.com/counter/"+encodeURIComponent(path)+".json")
 .then(function(r){if(!r.ok)throw new Error("counter");return r.json();})
 .then(function(j){
 var raw=(unique&&j.count_unique!=null)?j.count_unique:j.count;
@@ -1269,15 +1269,26 @@ q.forEach(function(p){gcEvent(p);});
 };
 document.head.appendChild(s);
 }catch(e){}
-/* 趣味統計行：讀不到或數字為 0 時整行隱藏，不顯示假數字 */
+/* 趣味統計行：人數讀正式站首頁路徑 /one_chat 的 unique
+   （TOTAL 的快取可能未更新或不含此路徑，曾回 0 把整行藏掉）。
+   任一數字 >0 就顯示；讀不到或為 0 的那個不顯示，不寫假數字；
+   兩者都沒有時整行隱藏。 */
 if(window.fetch){
-Promise.all([gcCounter("TOTAL",true),gcCounter("draw-total",false)])
-.then(function(nums){
-if(nums[0]>0&&nums[1]>0){
+Promise.all([
+gcCounter("/one_chat",true).catch(function(){return 0;}),
+gcCounter("draw-total",false).catch(function(){return 0;})
+]).then(function(nums){
+var people=nums[0],draws=nums[1];
+if(people<=0&&draws<=0)return;
 var el=$("statsLine");
-el.innerHTML="已經有 <span class=\"nb\">"+nums[0].toLocaleString("zh-TW")+" 人</span>來聊過\u2060，抽了 <span class=\"nb\">"+nums[1].toLocaleString("zh-TW")+" 題</span>";
-el.hidden=false;
+if(people>0&&draws>0){
+el.innerHTML="已經有 <span class=\"nb\">"+people.toLocaleString("zh-TW")+" 人</span>來聊過\u2060，抽了 <span class=\"nb\">"+draws.toLocaleString("zh-TW")+" 題</span>";
+}else if(people>0){
+el.innerHTML="已經有 <span class=\"nb\">"+people.toLocaleString("zh-TW")+" 人</span>來聊過";
+}else{
+el.innerHTML="已經抽了 <span class=\"nb\">"+draws.toLocaleString("zh-TW")+" 題</span>";
 }
+el.hidden=false;
 }).catch(function(){});
 }
 })();
